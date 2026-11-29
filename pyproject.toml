@@ -1,0 +1,17 @@
+[project]
+name = "cost-ttelegram-bot"
+version = "0.1.0"
+description = "Telegram bot for self cost maangement"
+readme = "README.md"
+authors = [
+    { name = "aliadde", email = "aliadely1384@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+cost-ttelegram-bot = "cost_ttelegram_bot:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
