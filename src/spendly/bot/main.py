@@ -15,12 +15,9 @@ client = TelegramClient(
     API_HASH
 )
 
-
-@client.on(events.NewMessage)
-async def message_handler(event: events.NewMessage.Event):
-    await event.respond(event.text)
-
-@client.on(events.NewMessage(pattern="/start"))
+@client.on(
+    events.NewMessage(incoming=True , pattern="/start")
+)
 async def start_handler(event):
     await event.respond(
         "Welcome to Spendly!\n"
