@@ -7,7 +7,9 @@ authors = [
     { name = "aliadde", email = "aliadely1384@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "telethon>=1.46.0",
+]
 
 [project.scripts]
 cost-ttelegram-bot = "cost_ttelegram_bot:main"
