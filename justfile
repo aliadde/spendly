@@ -4,5 +4,5 @@ full-commit:
 
 # run the bot src/spendly/main.py
 run:
-    proxychains4 uv run python src/spendly/bot/main.py
+    proxychains4 uv run python src/spendly/main.py
 
