@@ -9,7 +9,7 @@ def parse_amount(value: str):
     value = value.translate(translation)
 
     # Remove separators and whitespace
-    value = value.replace(",", "").replace("٬", "").replace(" ", "")
+    value = value.replace(",", "").replace("٬", "").replace("٫", "").replace("٬", "").replace(" ", "")
 
     if not value.isdigit():
         return None
