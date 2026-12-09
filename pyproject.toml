@@ -1,5 +1,5 @@
 [project]
-name = "cost-ttelegram-bot"
+name = "spendly"
 version = "0.1.0"
 description = "Telegram bot for self cost maangement"
 readme = "README.md"
@@ -9,11 +9,12 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "dotenv>=0.9.9",
+    "persiantools>=6.3.0",
     "telethon>=1.46.0",
 ]
 
 [project.scripts]
-cost-ttelegram-bot = "cost_ttelegram_bot:main"
+spendly = "spendly:main"
 
 [build-system]
 requires = ["uv_build>=0.12.9,<0.13.0"]

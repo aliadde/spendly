@@ -10,14 +10,6 @@ from ..menus import (
 
 def register(client):
 
-    @client.on(events.NewMessage(
-        incoming=True,
-        pattern=r"^ثبت هزینه$"
-    ))
-    async def expense_handler(event):
-
-        await show_expense_menu(event)
-
 
     @client.on(events.NewMessage(
         incoming=True,
