@@ -13,15 +13,6 @@ def register(client):
 
     @client.on(events.NewMessage(
         incoming=True,
-        pattern=r"^ثبت درآمد$"
-    ))
-    async def income_handler(event):
-
-        await show_income_menu(event)
-
-
-    @client.on(events.NewMessage(
-        incoming=True,
         pattern=r"^گزارش‌ها$"
     ))
     async def reports_handler(event):
