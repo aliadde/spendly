@@ -17,12 +17,39 @@ from datetime import date
 from ..utils.amount_formatter import format_amount
 from ..utils.validators import parse_amount
 from ..keyboards.calendar import build_calendar
-
+from ..keyboards.expence import description_keyboard, confirm_expense_keyboard
+from ..keyboards import main_keyboard
 
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
+def build_confirmation_message(expense):
+
+    transaction_date = date.fromisoformat(
+        expense.get("date")
+    )
+
+    jalali_date = JalaliDate.to_jalali(
+        transaction_date.year,
+        transaction_date.month,
+        transaction_date.day,
+    )
+
+    formatted_date = jalali_date.strftime("%Y/%m/%d")
+
+    description = expense.get("description") or "بدون توضیحات"
+
+    return (
+        "🧾 **بررسی نهایی هزینه**\n\n"
+        f"💰 مبلغ: {format_amount(expense.get('amount'))} تومان\n\n"
+        f"📅 تاریخ: {formatted_date}\n\n"
+        f"🕒 ساعت: {expense.get('time')}\n\n"
+        f"📝 بابت: {description}\n\n"
+        "آیا اطلاعات بالا صحیح است؟"
+    )
+
 def register(client):
+    
     # Start expense registration
     @client.on(events.NewMessage(
         incoming=True,
@@ -40,6 +67,7 @@ def register(client):
             "لطفاً مبلغ هزینه را به تومان وارد کن.\n\n"
             "مثال: ۲۵۰٬۰۰۰"
         )
+
 
     # Receive expense amount
     @client.on(events.NewMessage(
@@ -158,6 +186,7 @@ def register(client):
 
             await event.answer()
 
+
     # Handle time selection
     @client.on(events.CallbackQuery(
         pattern=rb"^time:",
@@ -229,23 +258,113 @@ def register(client):
             update_expense(user_id, "step", "description")
 
             
-            transaction_date = date.fromisoformat(expense.get("date"))
-
-            jalali_date = JalaliDate.to_jalali(
-                transaction_date.year,
-                transaction_date.month,
-                transaction_date.day
-            )
-
-            formatted_date = jalali_date.strftime("%Y/%m/%d")
-            
             await event.edit(
-                "✅  با موفقیت انتخاب شد.\n\n"
-                f"💲 هزینه: {format_amount(expense.get("amount"))} تومان \n\n"
-                f"🕒 ساعت تراکنش: {selected_time}\n\n"
-                f"🕒 تاریخ تراکنش: {formatted_date}\n\n"
-                "مرحله بعدی: توضیحات هزینه (بابت)."
+                "📝 هزینه بابت چی بود؟",
+                buttons=description_keyboard(),
             )
-
+        
             await event.answer()
             return
+
+
+    # description handler for getting description
+    @client.on(events.NewMessage(incoming=True))
+    async def description_handler(event):
+        user_id = event.sender_id
+        expense = get_expense(user_id)
+
+        if expense and expense["step"] == "description":
+            description = event.raw_text.strip()
+
+            if not description:
+                await event.respond("لطفاً توضیحات معتبر وارد کن.")
+                return
+
+
+            update_expense(user_id, "description", description)
+            update_expense(user_id, "step", "confirm")
+
+            expense = get_expense(user_id)
+
+            await event.respond(
+                build_confirmation_message(expense),
+                buttons=confirm_expense_keyboard(),
+            )
+
+            return
+
+    # description handler for بدون توضیحات
+    @client.on(
+        events.CallbackQuery(
+            pattern=rb"^expense:skip_description$",
+            func=lambda e: e.is_private,
+        )
+    )
+    async def skip_description_handler(event):
+
+        user_id = event.sender_id
+        expense = get_expense(user_id)
+
+        if not expense or expense["step"] != "description":
+            await event.answer("این عملیات دیگر معتبر نیست.", alert=True)
+            return
+
+        update_expense(user_id, "description", None)
+        update_expense(user_id, "step", "confirm")
+
+        await event.edit(
+            "✅ بدون توضیحات ثبت شد.\n"
+            "آماده ورود به مرحله تأیید نهایی هستیم."
+        )
+
+        # دریافت اطلاعات به‌روز هزینه
+        expense = get_expense(user_id)
+    
+        await event.respond(
+            build_confirmation_message(expense),
+            buttons=confirm_expense_keyboard(),
+        )
+
+    # transaction confirmation handler
+    @client.on(events.CallbackQuery(
+        pattern=rb"^expense:confirm$",
+        func=lambda e: e.is_private,
+    ))
+    async def confirm_expense_handler(event):
+
+        user_id = event.sender_id
+        expense = get_expense(user_id)
+
+        if not expense or expense["step"] != "confirm":
+            await event.answer(
+                "این عملیات دیگر معتبر نیست.",
+                alert=True,
+            )
+            return
+
+        # TODO: Save expense to database
+        pass
+
+        await event.answer(
+            "مرحله ذخیره‌سازی هنوز پیاده‌سازی نشده است.",
+            alert=True,
+        )
+
+        
+    # expense:cancel
+    @client.on(events.CallbackQuery(
+        pattern="^expense:cancel$"
+    ))
+    async def expence_canceler(event):
+        # user id ?
+        user_id = event.sender_id
+        expense = get_expense(user_id)
+        # now remove the user transactiooon for expese list
+        del expense
+        # now show user main menu again . (back to main)
+        await event.respond(
+            "❌ تراکنش با موفقیت لغو شد \n\n",
+            buttons=main_keyboard()
+        )
+        pass
+    
