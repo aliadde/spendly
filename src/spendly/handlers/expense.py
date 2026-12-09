@@ -9,6 +9,10 @@ from ..services.expense_service import (
     get_expense,
     update_expense
 )
+from ..keyboards.time import (
+    build_hour_keyboard,
+    build_minute_keyboard
+)
 
 from ..utils.validators import parse_amount
 from ..keyboards.calendar import build_calendar
@@ -18,7 +22,84 @@ TEHRAN = ZoneInfo("Asia/Tehran")
 
 
 def register(client):
+    # Handle time selection
+    @client.on(events.CallbackQuery(
+        pattern=rb"^time:",
+        func=lambda e: e.is_private
+    ))
+    async def time_handler(event):
 
+        user_id = event.sender_id
+        expense = get_expense(user_id)
+
+        if not expense or expense["step"] not in ("time", "minute"):
+            await event.answer(
+                "این مرحله دیگر فعال نیست.",
+                alert=True
+            )
+            return
+
+        data = event.data.decode().split(":")
+        action = data[1]
+
+        
+        if action == "hour" and expense["step"] != "time":
+            await event.answer("ابتدا باید ساعت را انتخاب کنی.", alert=True)
+            return
+
+        if action == "minute" and expense["step"] != "minute":
+            await event.answer("ابتدا باید ساعت را انتخاب کنی.", alert=True)
+            return
+
+        # User selected an hour
+        if action == "hour":
+
+            hour = int(data[2])
+
+            update_expense(user_id, "hour", hour)
+            update_expense(user_id, "step", "minute")
+
+            await event.edit(
+                f"🕒 ساعت انتخاب‌شده: {hour:02d}\n\n"
+                "حالا دقیقه را انتخاب کن:",
+                buttons=build_minute_keyboard(hour)
+            )
+
+            await event.answer()
+            return
+
+        # Return to hour selection
+        if action == "back":
+
+            update_expense(user_id, "step", "time")
+
+            await event.edit(
+                "🕒 ساعت موردنظرت را انتخاب کن:",
+                buttons=build_hour_keyboard()
+            )
+
+            await event.answer()
+            return
+
+        # User selected a minute
+        if action == "minute":
+
+            hour = int(data[2])
+            minute = int(data[3])
+
+            selected_time = f"{hour:02d}:{minute:02d}"
+
+            update_expense(user_id, "time", selected_time)
+            update_expense(user_id, "step", "description")
+
+            await event.edit(
+                "✅ ساعت با موفقیت انتخاب شد.\n\n"
+                f"🕒 ساعت تراکنش: {selected_time}\n\n"
+                "مرحله بعدی: توضیحات هزینه (بابت)."
+            )
+
+            await event.answer()
+            return
     # Receive expense amount
     @client.on(events.NewMessage(
         incoming=True,
@@ -146,7 +227,8 @@ def register(client):
             await event.edit(
                 "✅ تاریخ انتخاب شد.\n\n"
                 f"📅 تاریخ: {selected_date.strftime('%Y/%m/%d', locale='fa')}\n\n"
-                "حالا باید ساعت هزینه را انتخاب کنیم."
+                "🕒 حالا ساعت هزینه را انتخاب کن:",
+                buttons=build_hour_keyboard()
             )
 
             await event.answer()

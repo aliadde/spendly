@@ -11,6 +11,7 @@ def start_expense(user_id):
         "amount": None,
         "date": None,
         "time": None,
+        "hour": None,
         "description": None
     }
 
