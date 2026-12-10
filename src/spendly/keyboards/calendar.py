@@ -23,7 +23,7 @@ def get_month_days(year, month):
     return (next_month - first_day).days
 
 
-def build_calendar(year, month, today):
+def build_calendar(year, month, today, prefix="cal"):
     first_day = JalaliDate(year, month, 1)
     days_count = get_month_days(year, month)
 
@@ -45,23 +45,23 @@ def build_calendar(year, month, today):
         next_year += 1
 
     buttons.append([
-        Button.inline("◀️", data=f"cal:prev:{previous_year}:{previous_month}".encode()),
+        Button.inline("◀️", data=f"{prefix}:prev:{previous_year}:{previous_month}".encode()),
         Button.inline(
             f"{MONTHS[month - 1]} {digits.en_to_fa(str(year))}",
-            data=b"cal:noop"
+            data=f"{prefix}:noop".encode()
         ),
-        Button.inline("▶️", data=f"cal:next:{next_year}:{next_month}".encode())
+        Button.inline("▶️", data=f"{prefix}:next:{next_year}:{next_month}".encode())
     ])
 
     # Weekdays: Saturday to Friday
     buttons.append([
-        Button.inline(day, data=b"cal:noop")
+        Button.inline(day, data=f"{prefix}:noop".encode())
         for day in ["ش", "ی", "د", "س", "چ", "پ", "ج"]
     ])
 
     # Empty cells before the first day
     week = [
-        Button.inline(" ", data=b"cal:noop")
+        Button.inline(" ", data=f"{prefix}:noop".encode())
         for _ in range(first_day.weekday())
     ]
 
@@ -69,12 +69,12 @@ def build_calendar(year, month, today):
         selected_date = JalaliDate(year, month, day)
 
         if selected_date > today:
-            button = Button.inline("·", data=b"cal:noop")
+            button = Button.inline("·", data=f"{prefix}:noop".encode())
         else:
             label = digits.en_to_fa(str(day))
             button = Button.inline(
                 label,
-                data=f"cal:day:{year}:{month}:{day}".encode()
+                data=f"{prefix}:day:{year}:{month}:{day}".encode()
             )
 
         week.append(button)
@@ -85,7 +85,7 @@ def build_calendar(year, month, today):
 
     if week:
         week.extend([
-            Button.inline(" ", data=b"cal:noop")
+            Button.inline(" ", data=f"{prefix}:noop".encode())
             for _ in range(7 - len(week))
         ])
         buttons.append(week)

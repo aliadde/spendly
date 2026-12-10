@@ -2,7 +2,7 @@ from telethon import Button
 from persiantools import digits
 
 
-def build_hour_keyboard():
+def build_hour_keyboard(prefix="time"):
     buttons = []
 
     for row_start in range(0, 24, 4):
@@ -13,7 +13,7 @@ def build_hour_keyboard():
             row.append(
                 Button.inline(
                     label,
-                    data=f"time:hour:{hour}".encode()
+                    data=f"{prefix}:hour:{hour}".encode()
                 )
             )
 
@@ -22,7 +22,7 @@ def build_hour_keyboard():
     return buttons
 
 
-def build_minute_keyboard(hour):
+def build_minute_keyboard(hour, prefix="time"):
     buttons = []
 
     for row_start in range(0, 60, 6):
@@ -33,14 +33,17 @@ def build_minute_keyboard(hour):
             row.append(
                 Button.inline(
                     label,
-                    data=f"time:minute:{hour}:{minute}".encode()
+                    data=f"{prefix}:minute:{hour}:{minute}".encode()
                 )
             )
 
         buttons.append(row)
 
     buttons.append([
-        Button.inline("↩️ بازگشت به انتخاب ساعت", data=b"time:back")
+        Button.inline(
+            "↩️ بازگشت به انتخاب ساعت",
+            data=f"{prefix}:back".encode()
+        )
     ])
 
     return buttons

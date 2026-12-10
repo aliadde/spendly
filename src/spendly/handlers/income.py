@@ -1,4 +1,13 @@
 from telethon import events
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from persiantools.jdatetime import JalaliDate
+
+from spendly.keyboards.expence import description_keyboard
+
+from ..keyboards.calendar import build_calendar
+from ..keyboards.time import build_hour_keyboard, build_minute_keyboard
 
 from ..services.income_service import (
     start_income,
@@ -28,6 +37,7 @@ def register(client):
             "لطفاً مبلغ درآمد را به تومان وارد کن.\n\n"
             "مثال: ۲۵۰٬۰۰۰"
         )
+
 
     # Receive income amount
     @client.on(events.NewMessage(
@@ -60,8 +70,193 @@ def register(client):
             update_income(user_id, "amount", amount)
             update_income(user_id, "step", "date")
 
+            now = datetime.now(ZoneInfo("Asia/Tehran"))
+            today = JalaliDate(now.date())
+
             await event.respond(
                 "💰 مبلغ درآمد ثبت شد.\n"
                 f"مبلغ: {amount:,} تومان\n\n"
-                "مرحله دریافت مبلغ با موفقیت انجام شد."
+                "📅 حالا تاریخ درآمد را انتخاب کن:",
+                buttons=build_calendar(
+                    today.year,
+                    today.month,
+                    today,
+                    prefix="income_cal"
+                )
             )
+
+
+    # Handle income calendar buttons
+    @client.on(events.CallbackQuery(
+        pattern=rb"^income_cal:",
+        func=lambda e: e.is_private
+    ))
+    async def income_calendar_handler(event):
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income or income["step"] != "date":
+            await event.answer(
+                "این تقویم دیگر فعال نیست.",
+                alert=True
+            )
+            return
+
+        data = event.data.decode().split(":")
+
+        now = datetime.now(ZoneInfo("Asia/Tehran"))
+        today = JalaliDate(now.date())
+
+        action = data[1]
+
+        if action == "noop":
+            await event.answer()
+            return
+
+        if action in ("prev", "next"):
+
+            year = int(data[2])
+            month = int(data[3])
+
+            if (year, month) > (today.year, today.month):
+                await event.answer(
+                    "امکان مشاهده تاریخ آینده وجود ندارد."
+                )
+                return
+
+            await event.edit(
+                "📅 تاریخ درآمد را انتخاب کن:",
+                buttons=build_calendar(
+                    year,
+                    month,
+                    today,
+                    prefix="income_cal"
+                )
+            )
+
+            await event.answer()
+            return
+
+        if action == "day":
+
+            year = int(data[2])
+            month = int(data[3])
+            day = int(data[4])
+
+            selected_date = JalaliDate(year, month, day)
+
+            if selected_date > today:
+                await event.answer(
+                    "تاریخ آینده قابل انتخاب نیست."
+                )
+                return
+
+            gregorian_date = selected_date.to_gregorian()
+
+            update_income(
+                user_id,
+                "date",
+                gregorian_date.isoformat()
+            )
+
+            update_income(user_id, "step", "time")
+
+            await event.edit(
+                "✅ تاریخ انتخاب شد.\n\n"
+                f"📅 تاریخ: {selected_date.strftime('%Y/%m/%d', locale='fa')}\n\n"
+                "🕒 حالا ساعت درآمد را انتخاب کن:",
+                buttons=build_hour_keyboard(prefix="income_time")
+            )
+
+            await event.answer()
+            return
+
+
+    # Handle income time selection
+    @client.on(events.CallbackQuery(
+        pattern=rb"^income_time:",
+        func=lambda e: e.is_private
+    ))
+    async def income_time_handler(event):
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income or income["step"] not in ("time", "minute"):
+            await event.answer(
+                "این مرحله دیگر فعال نیست.",
+                alert=True
+            )
+            return
+
+        data = event.data.decode().split(":")
+        action = data[1]
+
+        if action == "hour" and income["step"] != "time":
+            await event.answer(
+                "ابتدا باید ساعت را انتخاب کنی.",
+                alert=True
+            )
+            return
+
+        if action == "minute" and income["step"] != "minute":
+            await event.answer(
+                "ابتدا باید ساعت را انتخاب کنی.",
+                alert=True
+            )
+            return
+
+        # User selected an hour
+        if action == "hour":
+
+            hour = int(data[2])
+
+            update_income(user_id, "hour", hour)
+            update_income(user_id, "step", "minute")
+
+            await event.edit(
+                f"🕒 ساعت انتخاب‌شده: {hour:02d}\n\n"
+                "حالا دقیقه را انتخاب کن:",
+                buttons=build_minute_keyboard(
+                    hour,
+                    prefix="income_time"
+                )
+            )
+
+            await event.answer()
+            return
+
+        # Return to hour selection
+        if action == "back":
+
+            update_income(user_id, "step", "time")
+
+            await event.edit(
+                "🕒 ساعت موردنظرت را انتخاب کن:",
+                buttons=build_hour_keyboard(
+                    prefix="income_time"
+                )
+            )
+
+            await event.answer()
+            return
+
+        # User selected a minute
+        if action == "minute":
+
+            hour = int(data[2])
+            minute = int(data[3])
+
+            selected_time = f"{hour:02d}:{minute:02d}"
+
+            update_income(user_id, "time", selected_time)
+            update_income(user_id, "step", "description")
+
+            await event.edit(
+                "📝 درآمد بابت چی بود؟",
+                buttons=description_keyboard(),
+            )
+
+            await event.answer()
+            return
