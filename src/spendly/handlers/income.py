@@ -13,9 +13,41 @@ from ..services.income_service import (
     start_income,
     get_income,
     update_income,
+    cancel_income
 )
 
 from ..utils.validators import parse_amount
+from datetime import date
+
+from ..utils.amount_formatter import format_amount
+from ..keyboards.expence import confirm_income_keyboard
+from ..keyboards import main_keyboard
+
+
+def build_income_confirmation_message(income):
+
+    transaction_date = date.fromisoformat(
+        income.get("date")
+    )
+
+    jalali_date = JalaliDate.to_jalali(
+        transaction_date.year,
+        transaction_date.month,
+        transaction_date.day,
+    )
+
+    formatted_date = jalali_date.strftime("%Y/%m/%d")
+
+    description = income.get("description") or "بدون توضیحات"
+
+    return (
+        "🧾 **بررسی نهایی درآمد**\n\n"
+        f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
+        f"📅 تاریخ: {formatted_date}\n\n"
+        f"🕒 ساعت: {income.get('time')}\n\n"
+        f"📝 بابت: {description}\n\n"
+        "آیا اطلاعات بالا صحیح است؟"
+    )
 
 
 def register(client):
@@ -287,10 +319,10 @@ def register(client):
         update_income(user_id, "step", "confirm")
 
         await event.respond(
-            "✅ توضیحات درآمد ثبت شد.\n"
-            "آماده ورود به مرحله تأیید نهایی هستیم."
+            build_income_confirmation_message(income),
+            buttons=confirm_income_keyboard(),
         )
-
+        return 
 
     # Skip income description
     @client.on(events.CallbackQuery(
@@ -312,9 +344,65 @@ def register(client):
         update_income(user_id, "description", None)
         update_income(user_id, "step", "confirm")
 
+
         await event.edit(
-            "✅ بدون توضیحات ثبت شد.\n"
-            "آماده ورود به مرحله تأیید نهایی هستیم."
+            build_income_confirmation_message(income),
+            buttons=confirm_income_keyboard(),
+        )
+
+
+    # Income confirmation handler
+    @client.on(events.CallbackQuery(
+        pattern=rb"^income:confirm$",
+        func=lambda e: e.is_private
+    ))
+    async def confirm_income_handler(event):
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income or income["step"] != "confirm":
+            await event.answer(
+                "این عملیات دیگر معتبر نیست.",
+                alert=True,
+            )
+            return
+
+        # TODO: Save income to database
+
+        await event.answer(
+            "مرحله ذخیره‌سازی هنوز پیاده‌سازی نشده است.",
+            alert=True,
+        )
+
+
+
+    # Income cancellation handler
+    @client.on(events.CallbackQuery(
+        pattern=rb"^income:cancel$",
+        func=lambda e: e.is_private
+    ))
+    async def cancel_income_handler(event):
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income:
+            await event.answer(
+                "تراکنشی برای لغو وجود ندارد.",
+                alert=True,
+            )
+            return
+
+        cancel_income(user_id)
+
+        await event.edit(
+            "❌ ثبت درآمد لغو شد."
+        )
+
+        await event.respond(
+            "به منوی اصلی برگشتیم.",
+            buttons=main_keyboard(),
         )
 
         await event.answer()

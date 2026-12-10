@@ -12,6 +12,24 @@ def confirm_expense_keyboard():
     ]
 
 
+
+def confirm_income_keyboard():
+    return [
+        [
+            Button.inline(
+                "✅ تأیید و ثبت درآمد",
+                b"income:confirm"
+            ),
+        ],
+        [
+            Button.inline(
+                "❌ لغو ثبت درآمد",
+                b"income:cancel"
+            ),
+        ],
+    ]
+
+
 def description_keyboard(prefix="expense"):
     return [
         [
