@@ -255,8 +255,66 @@ def register(client):
 
             await event.edit(
                 "📝 درآمد بابت چی بود؟",
-                buttons=description_keyboard(),
+                buttons=description_keyboard(prefix="income"),
             )
 
             await event.answer()
             return
+
+
+    # Receive income description
+    @client.on(events.NewMessage(incoming=True))
+    async def income_description_handler(event):
+
+        if not event.is_private:
+            return
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income or income["step"] != "description":
+            return
+
+        description = event.raw_text.strip()
+
+        if not description:
+            await event.respond(
+                "لطفاً توضیحات معتبر وارد کن."
+            )
+            return
+
+        update_income(user_id, "description", description)
+        update_income(user_id, "step", "confirm")
+
+        await event.respond(
+            "✅ توضیحات درآمد ثبت شد.\n"
+            "آماده ورود به مرحله تأیید نهایی هستیم."
+        )
+
+
+    # Skip income description
+    @client.on(events.CallbackQuery(
+        pattern=rb"^income:skip_description$",
+        func=lambda e: e.is_private
+    ))
+    async def skip_income_description_handler(event):
+
+        user_id = event.sender_id
+        income = get_income(user_id)
+
+        if not income or income["step"] != "description":
+            await event.answer(
+                "این عملیات دیگر معتبر نیست.",
+                alert=True
+            )
+            return
+
+        update_income(user_id, "description", None)
+        update_income(user_id, "step", "confirm")
+
+        await event.edit(
+            "✅ بدون توضیحات ثبت شد.\n"
+            "آماده ورود به مرحله تأیید نهایی هستیم."
+        )
+
+        await event.answer()

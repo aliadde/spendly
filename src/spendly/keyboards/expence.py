@@ -12,18 +12,18 @@ def confirm_expense_keyboard():
     ]
 
 
-def description_keyboard():
+def description_keyboard(prefix="expense"):
     return [
         [
             Button.inline(
                 "⏭ بدون توضیحات",
-                b"expense:skip_description",
+                f"{prefix}:skip_description".encode(),
             ),
         ],
         [
             Button.inline(
                 "❌ لغو",
-                b"expense:cancel",
+                f"{prefix}:cancel".encode(),
             ),
         ],
     ]
