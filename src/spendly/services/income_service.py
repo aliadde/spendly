@@ -1,32 +1,39 @@
 
-# Temporary storage for user incomes
+from spendly.infrastructure.session_storage import (
+    get_session,
+    set_session,
+    update_session,
+    delete_session,
+    pop_session,
+)
 
-income_sessions = {}
 
+# Income session management
 
-def start_income(user_id):
-    income_sessions[user_id] = {
+async def start_income(user_id):
+    income = {
         "step": "amount",
         "amount": None,
         "date": None,
         "time": None,
         "hour": None,
-        "description": None
+        "description": None,
     }
 
-
-def get_income(user_id):
-    return income_sessions.get(user_id)
+    await set_session("income", user_id, income)
 
 
-def update_income(user_id, key, value):
-    if user_id in income_sessions:
-        income_sessions[user_id][key] = value
+async def get_income(user_id):
+    return await get_session("income", user_id)
 
 
-def cancel_income(user_id):
-    income_sessions.pop(user_id, None)
+async def update_income(user_id, key, value):
+    await update_session("income", user_id, key, value)
 
 
-def finish_income(user_id):
-    return income_sessions.pop(user_id, None)
+async def cancel_income(user_id):
+    await delete_session("income", user_id)
+
+
+async def finish_income(user_id):
+    return await pop_session("income", user_id)

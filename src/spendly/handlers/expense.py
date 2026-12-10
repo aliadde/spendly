@@ -5,6 +5,7 @@ from persiantools.jdatetime import JalaliDate
 from telethon import events
 
 from ..services.expense_service import (
+    cancel_expense,
     start_expense,
     get_expense,
     update_expense
@@ -60,7 +61,7 @@ def register(client):
 
         user_id = event.sender_id
 
-        start_expense(user_id)
+        await start_expense(user_id)
 
         await event.respond(
             "💰 ثبت هزینه جدید\n\n"
@@ -80,7 +81,7 @@ def register(client):
         user_id = event.sender_id
         text = event.raw_text
 
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if not expense:
             return
@@ -97,8 +98,8 @@ def register(client):
                 )
                 return
 
-            update_expense(user_id, "amount", amount)
-            update_expense(user_id, "step", "date")
+            await update_expense(user_id, "amount", amount)
+            await update_expense(user_id, "step", "date")
 
             now = datetime.now(TEHRAN)
             today = JalaliDate(now.date())
@@ -123,7 +124,7 @@ def register(client):
     async def calendar_handler(event):
 
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if not expense or expense["step"] != "date":
             await event.answer("این تقویم دیگر فعال نیست.", alert=True)
@@ -169,13 +170,13 @@ def register(client):
 
             gregorian_date = selected_date.to_gregorian()
 
-            update_expense(
+            await update_expense(
                 user_id,
                 "date",
                 gregorian_date.isoformat()
             )
 
-            update_expense(user_id, "step", "time")
+            await update_expense(user_id, "step", "time")
 
             await event.edit(
                 "✅ تاریخ انتخاب شد.\n\n"
@@ -195,7 +196,7 @@ def register(client):
     async def time_handler(event):
 
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if not expense or expense["step"] not in ("time", "minute"):
             await event.answer(
@@ -221,8 +222,8 @@ def register(client):
 
             hour = int(data[2])
 
-            update_expense(user_id, "hour", hour)
-            update_expense(user_id, "step", "minute")
+            await update_expense(user_id, "hour", hour)
+            await update_expense(user_id, "step", "minute")
 
             await event.edit(
                 f"🕒 ساعت انتخاب‌شده: {hour:02d}\n\n"
@@ -236,7 +237,7 @@ def register(client):
         # Return to hour selection
         if action == "back":
 
-            update_expense(user_id, "step", "time")
+            await update_expense(user_id, "step", "time")
 
             await event.edit(
                 "🕒 ساعت موردنظرت را انتخاب کن:",
@@ -254,8 +255,8 @@ def register(client):
 
             selected_time = f"{hour:02d}:{minute:02d}"
 
-            update_expense(user_id, "time", selected_time)
-            update_expense(user_id, "step", "description")
+            await update_expense(user_id, "time", selected_time)
+            await update_expense(user_id, "step", "description")
 
             
             await event.edit(
@@ -271,7 +272,7 @@ def register(client):
     @client.on(events.NewMessage(incoming=True))
     async def description_handler(event):
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if expense and expense["step"] == "description":
             description = event.raw_text.strip()
@@ -281,10 +282,10 @@ def register(client):
                 return
 
 
-            update_expense(user_id, "description", description)
-            update_expense(user_id, "step", "confirm")
+            await update_expense(user_id, "description", description)
+            await update_expense(user_id, "step", "confirm")
 
-            expense = get_expense(user_id)
+            expense = await get_expense(user_id)
 
             await event.respond(
                 build_confirmation_message(expense),
@@ -303,14 +304,14 @@ def register(client):
     async def skip_description_handler(event):
 
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if not expense or expense["step"] != "description":
             await event.answer("این عملیات دیگر معتبر نیست.", alert=True)
             return
 
-        update_expense(user_id, "description", None)
-        update_expense(user_id, "step", "confirm")
+        await update_expense(user_id, "description", None)
+        await update_expense(user_id, "step", "confirm")
 
         await event.edit(
             "✅ بدون توضیحات ثبت شد.\n"
@@ -318,7 +319,7 @@ def register(client):
         )
 
         # دریافت اطلاعات به‌روز هزینه
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
     
         await event.respond(
             build_confirmation_message(expense),
@@ -333,7 +334,7 @@ def register(client):
     async def confirm_expense_handler(event):
 
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await get_expense(user_id)
 
         if not expense or expense["step"] != "confirm":
             await event.answer(
@@ -358,7 +359,7 @@ def register(client):
     async def expence_canceler(event):
         # user id ?
         user_id = event.sender_id
-        expense = get_expense(user_id)
+        expense = await cancel_expense(user_id)
         # now remove the user transactiooon for expese list
         del expense
         # now show user main menu again . (back to main)
@@ -366,5 +367,4 @@ def register(client):
             "❌ تراکنش با موفقیت لغو شد \n\n",
             buttons=main_keyboard()
         )
-        pass
     

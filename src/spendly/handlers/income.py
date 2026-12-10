@@ -1,27 +1,27 @@
 from telethon import events
-from datetime import datetime
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
 
 from persiantools.jdatetime import JalaliDate
 
-from spendly.keyboards.expence import description_keyboard
+from spendly.keyboards.expence import (
+    description_keyboard,
+    confirm_income_keyboard,
+)
 
 from ..keyboards.calendar import build_calendar
 from ..keyboards.time import build_hour_keyboard, build_minute_keyboard
+from ..keyboards import main_keyboard
 
 from ..services.income_service import (
     start_income,
     get_income,
     update_income,
-    cancel_income
+    cancel_income,
 )
 
 from ..utils.validators import parse_amount
-from datetime import date
-
 from ..utils.amount_formatter import format_amount
-from ..keyboards.expence import confirm_income_keyboard
-from ..keyboards import main_keyboard
 
 
 def build_income_confirmation_message(income):
@@ -62,14 +62,13 @@ def register(client):
 
         user_id = event.sender_id
 
-        start_income(user_id)
+        await start_income(user_id)
 
         await event.respond(
             "💰 ثبت درآمد جدید\n\n"
             "لطفاً مبلغ درآمد را به تومان وارد کن.\n\n"
             "مثال: ۲۵۰٬۰۰۰"
         )
-
 
     # Receive income amount
     @client.on(events.NewMessage(
@@ -82,7 +81,7 @@ def register(client):
         user_id = event.sender_id
         text = event.raw_text
 
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income:
             return
@@ -99,8 +98,8 @@ def register(client):
                 )
                 return
 
-            update_income(user_id, "amount", amount)
-            update_income(user_id, "step", "date")
+            await update_income(user_id, "amount", amount)
+            await update_income(user_id, "step", "date")
 
             now = datetime.now(ZoneInfo("Asia/Tehran"))
             today = JalaliDate(now.date())
@@ -117,7 +116,6 @@ def register(client):
                 )
             )
 
-
     # Handle income calendar buttons
     @client.on(events.CallbackQuery(
         pattern=rb"^income_cal:",
@@ -126,7 +124,7 @@ def register(client):
     async def income_calendar_handler(event):
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income or income["step"] != "date":
             await event.answer(
@@ -186,13 +184,13 @@ def register(client):
 
             gregorian_date = selected_date.to_gregorian()
 
-            update_income(
+            await update_income(
                 user_id,
                 "date",
                 gregorian_date.isoformat()
             )
 
-            update_income(user_id, "step", "time")
+            await update_income(user_id, "step", "time")
 
             await event.edit(
                 "✅ تاریخ انتخاب شد.\n\n"
@@ -204,7 +202,6 @@ def register(client):
             await event.answer()
             return
 
-
     # Handle income time selection
     @client.on(events.CallbackQuery(
         pattern=rb"^income_time:",
@@ -213,7 +210,7 @@ def register(client):
     async def income_time_handler(event):
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income or income["step"] not in ("time", "minute"):
             await event.answer(
@@ -244,8 +241,8 @@ def register(client):
 
             hour = int(data[2])
 
-            update_income(user_id, "hour", hour)
-            update_income(user_id, "step", "minute")
+            await update_income(user_id, "hour", hour)
+            await update_income(user_id, "step", "minute")
 
             await event.edit(
                 f"🕒 ساعت انتخاب‌شده: {hour:02d}\n\n"
@@ -262,7 +259,7 @@ def register(client):
         # Return to hour selection
         if action == "back":
 
-            update_income(user_id, "step", "time")
+            await update_income(user_id, "step", "time")
 
             await event.edit(
                 "🕒 ساعت موردنظرت را انتخاب کن:",
@@ -282,8 +279,8 @@ def register(client):
 
             selected_time = f"{hour:02d}:{minute:02d}"
 
-            update_income(user_id, "time", selected_time)
-            update_income(user_id, "step", "description")
+            await update_income(user_id, "time", selected_time)
+            await update_income(user_id, "step", "description")
 
             await event.edit(
                 "📝 درآمد بابت چی بود؟",
@@ -293,7 +290,6 @@ def register(client):
             await event.answer()
             return
 
-
     # Receive income description
     @client.on(events.NewMessage(incoming=True))
     async def income_description_handler(event):
@@ -302,7 +298,7 @@ def register(client):
             return
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income or income["step"] != "description":
             return
@@ -315,14 +311,15 @@ def register(client):
             )
             return
 
-        update_income(user_id, "description", description)
-        update_income(user_id, "step", "confirm")
+        await update_income(user_id, "description", description)
+        await update_income(user_id, "step", "confirm")
+
+        income = await get_income(user_id)
 
         await event.respond(
             build_income_confirmation_message(income),
             buttons=confirm_income_keyboard(),
         )
-        return 
 
     # Skip income description
     @client.on(events.CallbackQuery(
@@ -332,7 +329,7 @@ def register(client):
     async def skip_income_description_handler(event):
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income or income["step"] != "description":
             await event.answer(
@@ -341,15 +338,17 @@ def register(client):
             )
             return
 
-        update_income(user_id, "description", None)
-        update_income(user_id, "step", "confirm")
+        await update_income(user_id, "description", None)
+        await update_income(user_id, "step", "confirm")
 
+        income = await get_income(user_id)
 
         await event.edit(
             build_income_confirmation_message(income),
             buttons=confirm_income_keyboard(),
         )
 
+        await event.answer()
 
     # Income confirmation handler
     @client.on(events.CallbackQuery(
@@ -359,7 +358,7 @@ def register(client):
     async def confirm_income_handler(event):
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income or income["step"] != "confirm":
             await event.answer(
@@ -375,8 +374,6 @@ def register(client):
             alert=True,
         )
 
-
-
     # Income cancellation handler
     @client.on(events.CallbackQuery(
         pattern=rb"^income:cancel$",
@@ -385,7 +382,7 @@ def register(client):
     async def cancel_income_handler(event):
 
         user_id = event.sender_id
-        income = get_income(user_id)
+        income = await get_income(user_id)
 
         if not income:
             await event.answer(
@@ -394,7 +391,7 @@ def register(client):
             )
             return
 
-        cancel_income(user_id)
+        await cancel_income(user_id)
 
         await event.edit(
             "❌ ثبت درآمد لغو شد."

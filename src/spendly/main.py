@@ -2,17 +2,26 @@
 from spendly.config import TOKEN
 from spendly.client import client
 from spendly.handlers import register_handlers
+from spendly.infrastructure.redis_client import connect_redis, close_redis
+
 
 
 async def main():
 
-    register_handlers(client)
+    await connect_redis()
+    try :
+        
+        register_handlers(client)
 
-    await client.start(bot_token=TOKEN)
+        await client.start(bot_token=TOKEN)
 
-    print("Spendly bot is running!")
+        print("Spendly bot is running!")
 
-    await client.run_until_disconnected()
+        await client.run_until_disconnected()
+
+    finally:
+        await client.disconnect()
+        await close_redis()
 
 
 with client:
