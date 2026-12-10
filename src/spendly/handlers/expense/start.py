@@ -1,5 +1,7 @@
 from telethon import events
 from spendly.services.expense_service import start_expense
+from spendly.services.expense_service import cancel_expense
+from spendly.services.income_service import cancel_income
 
 def start_expense_register(client):
     # Start expense registration
@@ -12,6 +14,10 @@ def start_expense_register(client):
 
         user_id = event.sender_id
 
+        # clean all expense or income session 
+        await cancel_income(user_id)
+        await cancel_expense(user_id)
+        
         await start_expense(user_id)
 
         await event.respond(
