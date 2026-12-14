@@ -1,20 +1,22 @@
+import logging
+from datetime import date, time
+
 from telethon import events
+
 from spendly.services.expense_service import get_expense
-from spendly.utils.amount_formatter import format_amount
-from persiantools.jdatetime import JalaliDate
-from datetime import date
+from spendly.services.database_service import save_transaction
 
 
 def confirm_expense_register(client):
-    # transaction confirmation handler
+
     @client.on(events.CallbackQuery(
         pattern=rb"^expense:confirm$",
         func=lambda e: e.is_private,
     ))
     async def confirm_expense_handler(event):
 
-        user_id = event.sender_id
-        expense = await get_expense(user_id)
+        telegram_id = event.sender_id
+        expense = await get_expense(telegram_id)
 
         if not expense or expense["step"] != "confirm":
             await event.answer(
@@ -23,12 +25,33 @@ def confirm_expense_register(client):
             )
             return
 
-        # TODO: Save expense to database
-        pass
+        try:
+            sender = await event.get_sender()
+
+            # Convert session values to Python date/time objects
+            transaction_date = date.fromisoformat(expense["date"])
+            transaction_time = time.fromisoformat(expense["time"])
+
+            await save_transaction(
+                telegram_id=telegram_id,
+                username=sender.username,
+                type_name="expense",
+                amount=int(expense["amount"]),
+                transaction_date=transaction_date,
+                transaction_time=transaction_time,
+                description=expense.get("description"),
+            )
+
+        except Exception:
+            logging.exception("Failed to save expense")
+
+            await event.answer(
+                "خطا در ذخیره هزینه. اطلاعات شما حفظ شده است؛ دوباره تلاش کنید.",
+                alert=True,
+            )
+            return
 
         await event.answer(
-            "مرحله ذخیره‌سازی هنوز پیاده‌سازی نشده است.",
+            "هزینه با موفقیت ثبت شد.",
             alert=True,
         )
-
-        

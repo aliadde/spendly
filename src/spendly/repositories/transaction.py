@@ -4,17 +4,17 @@ from datetime import date, time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendly.database.models import Transaction, TransactionType
+from spendly.database.models import Transactions, TransactionTypes
 
 
 async def get_transaction_type(
     session: AsyncSession,
     name: str,
-) -> TransactionType | None:
+) -> TransactionTypes | None:
 
     result = await session.execute(
-        select(TransactionType).where(
-            TransactionType.name == name
+        select(TransactionTypes).where(
+            TransactionTypes.name == name
         )
     )
 
@@ -29,7 +29,7 @@ async def create_transaction(
     transaction_date: date,
     transaction_time: time,
     description: str | None = None,
-) -> Transaction:
+) -> Transactions:
 
     transaction_type = await get_transaction_type(
         session,
@@ -39,7 +39,7 @@ async def create_transaction(
     if transaction_type is None:
         raise ValueError(f"Unknown transaction type: {type_name}")
 
-    transaction = Transaction(
+    transaction = Transactions(
         user_id=user_id,
         type_id=transaction_type.id,
         amount=amount,
