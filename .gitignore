@@ -12,3 +12,4 @@ README.dev
 .env
 *.session
 *.session*
+data/
