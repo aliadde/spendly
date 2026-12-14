@@ -1,0 +1,71 @@
+from datetime import datetime, date, time
+
+from sqlalchemy import (
+    Integer,
+    String,
+    Date,
+    Time,
+    DateTime,
+    ForeignKey,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from spendly.database.base import Base
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    type_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("type.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    amount: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True,
+    )
+
+    date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+    )
+
+    time: Mapped[time] = mapped_column(
+        Time,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.current_timestamp(),
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="transactions",
+    )
+
+    transaction_type: Mapped["TransactionType"] = relationship(
+        back_populates="transactions",
+    )
