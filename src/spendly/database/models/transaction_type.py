@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from spendly.database.base import Base
 
 
-class TransactionType(Base):
+class TransactionTypes(Base):
     __tablename__ = "type"
 
     id: Mapped[int] = mapped_column(
@@ -18,6 +18,6 @@ class TransactionType(Base):
         nullable=False,
     )
 
-    transactions: Mapped[list["Transaction"]] = relationship(
-        back_populates="transaction_type",
+    transactions: Mapped[list["Transactions"]] = relationship(
+        back_populates="transaction_types",
     )

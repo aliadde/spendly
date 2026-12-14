@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from spendly.database.base import Base
 
 
-class User(Base):
+class Users(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(
@@ -32,7 +32,7 @@ class User(Base):
         server_default=func.current_timestamp(),
     )
 
-    transactions: Mapped[list["Transaction"]] = relationship(
-        back_populates="user",
+    transactions: Mapped[list["Transactions"]] = relationship(
+        back_populates="users",
         cascade="all, delete-orphan",
     )
