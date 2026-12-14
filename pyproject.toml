@@ -12,7 +12,7 @@ dependencies = [
     "dotenv>=0.9.9",
     "persiantools>=6.3.0",
     "redis==8.0.0",
-    "sqlalchemy>=2.1.10",
+    "sqlalchemy[asyncio]>=2.1.10",
     "telethon>=1.46.0",
 ]
 
