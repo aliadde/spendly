@@ -1,10 +1,12 @@
 from telethon import events
 
-from spendly.repositories.user import get_user_by_telegram_id
+from spendly.keyboards.expence import description_keyboard
+from spendly.repositories.user import get_or_create_user, get_user_by_telegram_id
 from spendly.services.category_service import get_category_by_id
+from spendly.database.connection import  async_session
 
 
-def category_handler(client, session_factory):
+def category_register(client):
 
     @client.on(events.CallbackQuery(
         pattern=rb"^category:(\d+)$"
@@ -14,11 +16,16 @@ def category_handler(client, session_factory):
         category_id = int(event.pattern_match.group(1))
         telegram_id = event.sender_id
 
-        async with session_factory() as session:
+    
+        sender = await event.get_sender()
+        
+        async with async_session() as session:
 
-            user = await get_user_by_telegram_id(
+            # get or create user from db
+            user = await get_or_create_user(
                 session=session,
-                telegram_id=telegram_id,
+                telegram_id=event.sender_id,
+                username=sender.username,
             )
 
             if user is None:
@@ -43,4 +50,8 @@ def category_handler(client, session_factory):
 
             await event.edit(
                 f"دسته‌بندی «{category.name}» انتخاب شد."
+            )
+            await event.respond(
+                "📝 هزینه بابت چی بود؟",
+                buttons=description_keyboard(),
             )
