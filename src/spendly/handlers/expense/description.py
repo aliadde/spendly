@@ -33,7 +33,30 @@ def build_confirmation_message(expense):
         "آیا اطلاعات بالا صحیح است؟"
     )
     
+def build_confirmed_expense_message(expense):
 
+    transaction_date = date.fromisoformat(
+        expense.get("date")
+    )
+
+    jalali_date = JalaliDate.to_jalali(
+        transaction_date.year,
+        transaction_date.month,
+        transaction_date.day,
+    )
+
+    formatted_date = jalali_date.strftime("%Y/%m/%d")
+
+    description = expense.get("description") or "بدون توضیحات"
+
+    return (
+        "✅ **ثبت شد**\n\n"
+        f"💰 مبلغ: {format_amount(expense.get('amount'))} تومان\n\n"
+        f"📅 تاریخ: {formatted_date}\n\n"
+        f"🕒 ساعت: {expense.get('time')}\n\n"
+        f"📝 بابت: {description}\n\n"
+    )
+    
 def description_expense_register(client):
     
     # description handler for getting description
