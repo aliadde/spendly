@@ -21,7 +21,7 @@ def calender_income_register(client):
         income = await get_income(user_id)
 
         if not income or income["step"] != "date":
-            await event.answer(
+            await event.edit(
                 "این تقویم دیگر فعال نیست.",
                 alert=True
             )
@@ -44,7 +44,7 @@ def calender_income_register(client):
             month = int(data[3])
 
             if (year, month) > (today.year, today.month):
-                await event.answer(
+                await event.edit(
                     "امکان مشاهده تاریخ آینده وجود ندارد."
                 )
                 return
@@ -71,7 +71,7 @@ def calender_income_register(client):
             selected_date = JalaliDate(year, month, day)
 
             if selected_date > today:
-                await event.answer(
+                await event.edit(
                     "تاریخ آینده قابل انتخاب نیست."
                 )
                 return

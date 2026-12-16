@@ -4,8 +4,9 @@ from .keyboards import main_keyboard, back_keyboard
 async def show_main_menu(event):
 
     await event.respond(
-        "Welcome to Spendly!\n"
-        "Your personal expense tracker.",
+        "به spendly خوش آمدید\n"
+        "درآمد و هزینه های خودتون رو میتونید توی این سیستم ثبت کنید. بعدن ازشون گزارش بگیرید.\n"
+        "تاریخ های نمایشی به شمسی میباشد.\n",
         buttons=main_keyboard()
     )
 

@@ -32,6 +32,30 @@ def build_income_confirmation_message(income):
         "آیا اطلاعات بالا صحیح است؟"
     )
 
+def build_confirmed_income_message(income):
+
+    transaction_date = date.fromisoformat(
+        income.get("date")
+    )
+
+    jalali_date = JalaliDate.to_jalali(
+        transaction_date.year,
+        transaction_date.month,
+        transaction_date.day,
+    )
+
+    formatted_date = jalali_date.strftime("%Y/%m/%d")
+
+    description = income.get("description") or "بدون توضیحات"
+
+    return (
+        "✅ ** ثبت شد**\n\n"
+        f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
+        f"📅 تاریخ: {formatted_date}\n\n"
+        f"🕒 ساعت: {income.get('time')}\n\n"
+        f"📝 بابت: {description}\n\n"
+    )
+
 def description_income_register(client):
     # Receive income description
     @client.on(events.NewMessage(incoming=True))

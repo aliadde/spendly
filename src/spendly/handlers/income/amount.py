@@ -32,10 +32,15 @@ def amount_income_register(client):
             amount = parse_amount(text)
 
             if amount is None:
-                await event.respond(
+                await event.edit(
                     "❌ مبلغ وارد شده معتبر نیست.\n\n"
                     "لطفاً مبلغ را به تومان وارد کنید.\n"
-                    "مثال: ۲۵۰٬۰۰۰"
+                    "وارد کردن مقدار به صورت های زیر تماما امکان پذیر است.\n"
+                    "مثال:\n"
+                    "۲۵۰٬۰۰۰\n"
+                    "۲۵۰۰۰۰\n"
+                    "250,000\n"
+                    "250000\n"
                 )
                 return
 

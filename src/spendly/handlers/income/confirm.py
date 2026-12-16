@@ -3,9 +3,10 @@ from datetime import date, time
 
 from telethon import events
 
+from spendly.handlers.income.description import build_confirmed_income_message
 from spendly.services.income_service import get_income
 from spendly.services.database_service import save_transaction
-
+from spendly.menus import main_keyboard
 
 def confirm_income_register(client):
 
@@ -20,7 +21,7 @@ def confirm_income_register(client):
         income = await get_income(telegram_id)
 
         if not income or income["step"] != "confirm":
-            await event.answer(
+            await event.edit(
                 "این عملیات دیگر معتبر نیست.",
                 alert=True,
             )
@@ -52,7 +53,10 @@ def confirm_income_register(client):
             )
             return
 
-        await event.answer(
-            "درآمد با موفقیت ثبت شد.",
-            alert=True,
+        await event.edit(
+            build_confirmed_income_message(income)
+        )
+        await event.respond(
+            "✅درآمد با موفقیت ثبت شد.",
+            buttons=main_keyboard()
         )
