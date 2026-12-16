@@ -22,13 +22,19 @@ async def create_user(
     username: str | None = None,
 ) -> Users:
 
+    from spendly.services.category_service import create_default_categories
+
     user = Users(
         telegram_id=telegram_id,
         username=username,
     )
-
     session.add(user)
     await session.flush()
+    
+    await create_default_categories(
+        session=session,
+        user_id=user.id
+    )
 
     return user
 
