@@ -9,7 +9,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from spendly.database.base import Base
 
@@ -52,4 +52,12 @@ class Categories(Base):
         DateTime,
         server_default=func.now(),
         nullable=False,
+    )
+
+    users: Mapped["Users"] = relationship(
+        back_populates="categories",
+    )
+
+    transactions: Mapped[list["Transactions"]] = relationship(
+        back_populates="categories",
     )
