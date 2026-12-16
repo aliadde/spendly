@@ -36,3 +36,8 @@ class Users(Base):
         back_populates="users",
         cascade="all, delete-orphan",
     )
+
+    categories: Mapped[list["Categories"]] = relationship(
+        back_populates="users",
+        cascade="all, delete-orphan",
+    )
