@@ -6,9 +6,11 @@ from telethon import events
 from spendly.keyboards.expence import confirm_expense_keyboard
 from spendly.services.expense_service import get_expense, update_expense
 from spendly.utils.amount_formatter import format_amount
+from spendly.database.connection import async_session
+from spendly.services.category_service import get_category_by_id
+from spendly.repositories.user import get_or_create_user
 
-
-def build_confirmation_message(expense):
+async def build_confirmation_message(expense, event):
 
     transaction_date = date.fromisoformat(
         expense.get("date")
@@ -24,16 +26,42 @@ def build_confirmation_message(expense):
 
     description = expense.get("description") or "بدون توضیحات"
 
+
+    sender = await event.get_sender()
+    
+    async with async_session() as session:
+
+        # get or create user from db
+        user = await get_or_create_user(
+            session=session,
+            telegram_id=event.sender_id,
+            username=sender.username,
+        )
+
+        if user is None:
+            await event.answer(
+                "کاربر پیدا نشد.",
+                alert=True,
+            )
+            return
+
+        category = await get_category_by_id(
+            session=session,
+            category_id=expense.get("category_id"),
+            user_id=user.id,
+        )    
+    
     return (
         "🧾 **بررسی نهایی هزینه**\n\n"
         f"💰 مبلغ: {format_amount(expense.get('amount'))} تومان\n\n"
         f"📅 تاریخ: {formatted_date}\n\n"
         f"🕒 ساعت: {expense.get('time')}\n\n"
+        f"⭕ دسته بندی: {category.name}\n\n"
         f"📝 بابت: {description}\n\n"
         "آیا اطلاعات بالا صحیح است؟"
     )
     
-def build_confirmed_expense_message(expense):
+async def build_confirmed_expense_message(expense, event):
 
     transaction_date = date.fromisoformat(
         expense.get("date")
@@ -48,12 +76,36 @@ def build_confirmed_expense_message(expense):
     formatted_date = jalali_date.strftime("%Y/%m/%d")
 
     description = expense.get("description") or "بدون توضیحات"
+    sender = await event.get_sender()
+    
+    async with async_session() as session:
 
+        # get or create user from db
+        user = await get_or_create_user(
+            session=session,
+            telegram_id=event.sender_id,
+            username=sender.username,
+        )
+
+        if user is None:
+            await event.answer(
+                "کاربر پیدا نشد.",
+                alert=True,
+            )
+            return
+
+        category = await get_category_by_id(
+            session=session,
+            category_id=expense.get("category_id"),
+            user_id=user.id,
+        )    
+    
     return (
         "✅ **ثبت شد**\n\n"
         f"💰 مبلغ: {format_amount(expense.get('amount'))} تومان\n\n"
         f"📅 تاریخ: {formatted_date}\n\n"
         f"🕒 ساعت: {expense.get('time')}\n\n"
+        f"⭕ دسته بندی: {category.name}\n\n"
         f"📝 بابت: {description}\n\n"
     )
     
@@ -79,7 +131,7 @@ def description_expense_register(client):
             expense = await get_expense(user_id)
 
             await event.respond(
-                build_confirmation_message(expense),
+                await build_confirmation_message(expense, event),
                 buttons=confirm_expense_keyboard(),
             )
 
@@ -113,7 +165,7 @@ def description_expense_register(client):
         expense = await get_expense(user_id)
     
         await event.respond(
-            build_confirmation_message(expense),
+            await build_confirmation_message(expense, event),
             buttons=confirm_expense_keyboard(),
         )
 

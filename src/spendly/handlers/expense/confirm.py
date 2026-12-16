@@ -3,7 +3,7 @@ from datetime import date, time
 
 from telethon import events
 
-from spendly.handlers.income.description import build_confirmed_income_message
+from spendly.handlers.expense.description import build_confirmed_expense_message
 from spendly.keyboards import main_keyboard
 from spendly.services.expense_service import get_expense
 from spendly.services.database_service import save_transaction
@@ -54,7 +54,7 @@ def confirm_expense_register(client):
             return
 
         await event.edit(
-            build_confirmed_income_message(expense)
+            await build_confirmed_expense_message(expense, event)
         )
         await event.respond(
             "✅درآمد با موفقیت ثبت شد.",
