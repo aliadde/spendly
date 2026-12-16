@@ -2,7 +2,10 @@ from telethon import events
 from spendly.keyboards.expence import description_keyboard
 from spendly.keyboards.time import build_hour_keyboard, build_minute_keyboard
 from spendly.services.expense_service import get_expense, update_expense
-
+from spendly.keyboards.category import category_keyboard
+from spendly.repositories.user import get_or_create_user
+from spendly.repositories.category import get_user_categories
+from spendly.database.connection import  async_session
 
 def time_expense_register(client):
     # Handle time selection
@@ -75,10 +78,27 @@ def time_expense_register(client):
             await update_expense(user_id, "time", selected_time)
             await update_expense(user_id, "step", "description")
 
+            sender = await event.get_sender()
             
+            async with async_session() as session:
+
+                # get or create user from db
+                user = await get_or_create_user(
+                    session=session,
+                    telegram_id=event.sender_id,
+                    username=sender.username,
+                )
+
+                user_categories = await get_user_categories(
+                    session=session,
+                    user_id=user.id,
+                )
+
+
+            # getting categories of user
             await event.edit(
-                "📝 هزینه بابت چی بود؟",
-                buttons=description_keyboard(),
+                "⭕ دسته بندی مورد نظرتون رو انتخاب کنید",
+                buttons=category_keyboard(categories=user_categories),
             )
         
             await event.answer()
