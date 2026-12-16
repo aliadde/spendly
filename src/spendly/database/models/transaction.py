@@ -36,6 +36,13 @@ class Transactions(Base):
         index=True,
     )
 
+    category_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("categories.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+
     amount: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -67,5 +74,9 @@ class Transactions(Base):
     )
 
     transaction_types: Mapped["TransactionTypes"] = relationship(
+        back_populates="transactions",
+    )
+
+    categories: Mapped["Categories | None"] = relationship(
         back_populates="transactions",
     )
