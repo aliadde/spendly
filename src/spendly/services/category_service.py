@@ -49,3 +49,29 @@ async def get_category_by_id(
         category_id=category_id,
         user_id=user_id,
     )
+    
+async def create_default_categories(
+    session: AsyncSession,
+    user_id: int,
+):
+    default_categories = [
+        "خوراک",
+        "حمل‌ونقل",
+        "خرید",
+        "قبوض و خدمات",
+        "سایر",
+    ]
+
+    created_categories = []
+
+    for name in default_categories:
+        category = await create_category_db(
+            session=session,
+            user_id=user_id,
+            name=name,
+            is_default=True,
+        )
+
+        created_categories.append(category)
+
+    return created_categories
