@@ -9,7 +9,19 @@ async def create_category(
     user_id: int,
     name: str,
     is_default: bool = False,
-) -> Categories:
+) -> Categories | None:
+
+    result = await session.execute(
+        select(Categories).where(
+            Categories.user_id == user_id,
+            Categories.name == name,
+        )
+    )
+
+    existing_category = result.scalar_one_or_none()
+
+    if existing_category:
+        return None
 
     category = Categories(
         user_id=user_id,

@@ -40,6 +40,7 @@ class Categories(Base):
     name: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
+        unique=True,
     )
 
     is_default: Mapped[bool] = mapped_column(
