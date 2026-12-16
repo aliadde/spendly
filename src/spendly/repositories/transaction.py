@@ -25,6 +25,7 @@ async def create_transaction(
     session: AsyncSession,
     user_id: int,
     type_name: str,
+    category_id: int,
     amount: int,
     transaction_date: date,
     transaction_time: time,
@@ -42,6 +43,7 @@ async def create_transaction(
     transaction = Transactions(
         user_id=user_id,
         type_id=transaction_type.id,
+        category_id=category_id,
         amount=amount,
         date=transaction_date,
         time=transaction_time,

@@ -38,6 +38,7 @@ def confirm_expense_register(client):
                 telegram_id=telegram_id,
                 username=sender.username,
                 type_name="expense",
+                category_id=expense.get("category_id"),
                 amount=int(expense["amount"]),
                 transaction_date=transaction_date,
                 transaction_time=transaction_time,
