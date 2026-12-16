@@ -1,75 +1,23 @@
-from datetime import date
+import logging
+from datetime import date, time
 
-from persiantools.jdatetime import JalaliDate
 from telethon import events
 
 from spendly.services.income_service import get_income
-from spendly.utils.amount_formatter import format_amount
-
-
-def build_income_confirmation_message(income):
-
-    transaction_date = date.fromisoformat(
-        income.get("date")
-    )
-
-    jalali_date = JalaliDate.to_jalali(
-        transaction_date.year,
-        transaction_date.month,
-        transaction_date.day,
-    )
-
-    formatted_date = jalali_date.strftime("%Y/%m/%d")
-
-    description = income.get("description") or "بدون توضیحات"
-
-    return (
-        "🧾 **بررسی نهایی درآمد**\n\n"
-        f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
-        f"📅 تاریخ: {formatted_date}\n\n"
-        f"🕒 ساعت: {income.get('time')}\n\n"
-        f"📝 بابت: {description}\n\n"
-        "آیا اطلاعات بالا صحیح است؟"
-    )
-
-
-
-def build_income_confirmation_message(income):
-
-    transaction_date = date.fromisoformat(
-        income.get("date")
-    )
-
-    jalali_date = JalaliDate.to_jalali(
-        transaction_date.year,
-        transaction_date.month,
-        transaction_date.day,
-    )
-
-    formatted_date = jalali_date.strftime("%Y/%m/%d")
-
-    description = income.get("description") or "بدون توضیحات"
-
-    return (
-        "🧾 **بررسی نهایی درآمد**\n\n"
-        f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
-        f"📅 تاریخ: {formatted_date}\n\n"
-        f"🕒 ساعت: {income.get('time')}\n\n"
-        f"📝 بابت: {description}\n\n"
-        "آیا اطلاعات بالا صحیح است؟"
-    )
+from spendly.services.database_service import save_transaction
 
 
 def confirm_income_register(client):
+
     # Income confirmation handler
     @client.on(events.CallbackQuery(
         pattern=rb"^income:confirm$",
-        func=lambda e: e.is_private
+        func=lambda e: e.is_private,
     ))
     async def confirm_income_handler(event):
 
-        user_id = event.sender_id
-        income = await get_income(user_id)
+        telegram_id = event.sender_id
+        income = await get_income(telegram_id)
 
         if not income or income["step"] != "confirm":
             await event.answer(
@@ -78,9 +26,33 @@ def confirm_income_register(client):
             )
             return
 
-        # TODO: Save income to database
+        try:
+            sender = await event.get_sender()
+
+            # Convert session values to Python date/time objects
+            transaction_date = date.fromisoformat(income["date"])
+            transaction_time = time.fromisoformat(income["time"])
+
+            await save_transaction(
+                telegram_id=telegram_id,
+                username=sender.username,
+                type_name="income",
+                amount=int(income["amount"]),
+                transaction_date=transaction_date,
+                transaction_time=transaction_time,
+                description=income.get("description"),
+            )
+
+        except Exception:
+            logging.exception("Failed to save income")
+
+            await event.answer(
+                "خطا در ذخیره درآمد. اطلاعات شما حفظ شده است؛ دوباره تلاش کنید.",
+                alert=True,
+            )
+            return
 
         await event.answer(
-            "مرحله ذخیره‌سازی هنوز پیاده‌سازی نشده است.",
+            "درآمد با موفقیت ثبت شد.",
             alert=True,
         )

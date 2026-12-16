@@ -45,7 +45,7 @@ async def get_or_create_user(
     )
 
     if user is not None:
-        return Users
+        return user
 
     return await create_user(
         session,

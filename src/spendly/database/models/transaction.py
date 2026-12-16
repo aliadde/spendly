@@ -22,7 +22,7 @@ class Transactions(Base):
         primary_key=True,
     )
 
-    user_id: Mapped[int] = mapped_column(
+    user_id = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
