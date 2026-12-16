@@ -1,9 +1,8 @@
-from . import start, navigation, expense, income, category
+from . import start, navigation, expense, income
 
 def register_handlers(client):
 
     start.register(client)
-    category.category_register(client=client)
     navigation.register(client)
     expense.register(client)
     income.register(client)

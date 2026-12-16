@@ -12,7 +12,7 @@ from spendly.handlers.expense.time import time_expense_register
 from spendly.handlers.expense.description import description_expense_register
 from spendly.handlers.expense.confirm import confirm_expense_register
 from spendly.handlers.expense.cancel import cancel_expense_register
-
+from spendly.handlers.expense.category import category_expense_register
 
 TEHRAN = ZoneInfo("Asia/Tehran")
 
@@ -32,6 +32,9 @@ def register(client):
 
     # Handle time selection
     time_expense_register(client)
+
+    # Handle category selection
+    category_expense_register(client)
 
     # description handler for getting description and non-description
     description_expense_register(client)

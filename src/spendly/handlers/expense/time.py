@@ -76,7 +76,7 @@ def time_expense_register(client):
             selected_time = f"{hour:02d}:{minute:02d}"
 
             await update_expense(user_id, "time", selected_time)
-            await update_expense(user_id, "step", "description")
+            await update_expense(user_id, "step", "category")
 
             sender = await event.get_sender()
             
