@@ -5,33 +5,12 @@ from spendly.keyboards.expence import confirm_income_keyboard, description_keybo
 from spendly.keyboards.time import build_hour_keyboard, build_minute_keyboard
 from spendly.services.income_service import get_income, update_income
 from spendly.utils.amount_formatter import format_amount
+from spendly.keyboards.category import category_keyboard
+from spendly.repositories.user import get_or_create_user
+from spendly.repositories.category import get_user_categories
+from spendly.database.connection import  async_session
 
 
-def build_income_confirmation_message(income):
-
-    transaction_date = date.fromisoformat(
-        income.get("date")
-    )
-
-    jalali_date = JalaliDate.to_jalali(
-        transaction_date.year,
-        transaction_date.month,
-        transaction_date.day,
-    )
-
-    formatted_date = jalali_date.strftime("%Y/%m/%d")
-
-    description = income.get("description") or "بدون توضیحات"
-
-    return (
-        "🧾 **بررسی نهایی درآمد**\n\n"
-        f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
-        f"📅 تاریخ: {formatted_date}\n\n"
-        f"🕒 ساعت: {income.get('time')}\n\n"
-        f"📝 بابت: {description}\n\n"
-        "آیا اطلاعات بالا صحیح است؟"
-    )
-    
 def time_income_register(client):
     # Handle income time selection
     @client.on(events.CallbackQuery(
@@ -111,11 +90,29 @@ def time_income_register(client):
             selected_time = f"{hour:02d}:{minute:02d}"
 
             await update_income(user_id, "time", selected_time)
-            await update_income(user_id, "step", "description")
+            await update_income(user_id, "step", "category")
 
+            sender = await event.get_sender()
+
+            async with async_session() as session:
+
+                # get or create user from db
+                user = await get_or_create_user(
+                    session=session,
+                    telegram_id=event.sender_id,
+                    username=sender.username,
+                )
+
+                user_categories = await get_user_categories(
+                    session=session,
+                    user_id=user.id,
+                )
+
+
+            # getting categories of user
             await event.edit(
-                "📝 درآمد بابت چی بود؟",
-                buttons=description_keyboard(prefix="income"),
+                "⭕ دسته بندی مورد نظرتون رو انتخاب کنید",
+                buttons=category_keyboard(categories=user_categories),
             )
 
             await event.answer()

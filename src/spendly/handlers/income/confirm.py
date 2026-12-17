@@ -38,6 +38,7 @@ def confirm_income_register(client):
                 telegram_id=telegram_id,
                 username=sender.username,
                 type_name="income",
+                category_id=income["category_id"],
                 amount=int(income["amount"]),
                 transaction_date=transaction_date,
                 transaction_time=transaction_time,
@@ -54,7 +55,7 @@ def confirm_income_register(client):
             return
 
         await event.edit(
-            build_confirmed_income_message(income)
+            await build_confirmed_income_message(income, event)
         )
         await event.respond(
             "✅درآمد با موفقیت ثبت شد.",

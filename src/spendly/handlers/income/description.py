@@ -5,9 +5,12 @@ from telethon import events
 from spendly.keyboards.expence import confirm_income_keyboard
 from spendly.services.income_service import get_income, update_income
 from spendly.utils.amount_formatter import format_amount
+from spendly.database.connection import async_session
+from spendly.services.category_service import get_category_by_id
+from spendly.repositories.user import get_or_create_user
 
 
-def build_income_confirmation_message(income):
+async def build_income_confirmation_message(income, event):
 
     transaction_date = date.fromisoformat(
         income.get("date")
@@ -23,16 +26,41 @@ def build_income_confirmation_message(income):
 
     description = income.get("description") or "بدون توضیحات"
 
+    sender = await event.get_sender()
+
+    async with async_session() as session:
+
+        # get or create user from db
+        user = await get_or_create_user(
+            session=session,
+            telegram_id=event.sender_id,
+            username=sender.username,
+        )
+
+        if user is None:
+            await event.answer(
+                "کاربر پیدا نشد.",
+                alert=True,
+            )
+            return
+
+        category = await get_category_by_id(
+            session=session,
+            category_id=income.get("category_id"),
+            user_id=user.id,
+        )
+
     return (
-        "🧾 **بررسی نهایی درآمد**\n\n"
+        "🧾 **بررسی نهایی هزینه**\n\n"
         f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
         f"📅 تاریخ: {formatted_date}\n\n"
         f"🕒 ساعت: {income.get('time')}\n\n"
+        f"⭕ دسته بندی: {category.name}\n\n"
         f"📝 بابت: {description}\n\n"
         "آیا اطلاعات بالا صحیح است؟"
     )
 
-def build_confirmed_income_message(income):
+async def build_confirmed_income_message(income, event):
 
     transaction_date = date.fromisoformat(
         income.get("date")
@@ -47,12 +75,36 @@ def build_confirmed_income_message(income):
     formatted_date = jalali_date.strftime("%Y/%m/%d")
 
     description = income.get("description") or "بدون توضیحات"
+    sender = await event.get_sender()
+
+    async with async_session() as session:
+
+        # get or create user from db
+        user = await get_or_create_user(
+            session=session,
+            telegram_id=event.sender_id,
+            username=sender.username,
+        )
+
+        if user is None:
+            await event.answer(
+                "کاربر پیدا نشد.",
+                alert=True,
+            )
+            return
+
+        category = await get_category_by_id(
+            session=session,
+            category_id=income.get("category_id"),
+            user_id=user.id,
+        )
 
     return (
         "✅ ** ثبت شد**\n\n"
         f"💰 مبلغ: {format_amount(income.get('amount'))} تومان\n\n"
         f"📅 تاریخ: {formatted_date}\n\n"
         f"🕒 ساعت: {income.get('time')}\n\n"
+        f"⭕ دسته بندی: {category.name}\n\n"
         f"📝 بابت: {description}\n\n"
     )
 
@@ -84,7 +136,7 @@ def description_income_register(client):
         income = await get_income(user_id)
 
         await event.respond(
-            build_income_confirmation_message(income),
+            await build_income_confirmation_message(income, event),
             buttons=confirm_income_keyboard(),
         )
 
@@ -112,7 +164,7 @@ def description_income_register(client):
         income = await get_income(user_id)
 
         await event.edit(
-            build_income_confirmation_message(income),
+            await build_income_confirmation_message(income, event),
             buttons=confirm_income_keyboard(),
         )
 
