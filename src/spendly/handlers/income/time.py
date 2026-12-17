@@ -120,33 +120,3 @@ def time_income_register(client):
 
             await event.answer()
             return
-        
-    
-    # Skip income description
-    @client.on(events.CallbackQuery(
-        pattern=rb"^income:skip_description$",
-        func=lambda e: e.is_private
-    ))
-    async def skip_income_description_handler(event):
-
-        user_id = event.sender_id
-        income = await get_income(user_id)
-
-        if not income or income["step"] != "description":
-            await event.answer(
-                "این عملیات دیگر معتبر نیست.",
-                alert=True
-            )
-            return
-
-        await update_income(user_id, "description", None)
-        await update_income(user_id, "step", "confirm")
-
-        income = await get_income(user_id)
-
-        await event.edit(
-            build_income_confirmation_message(income),
-            buttons=confirm_income_keyboard(),
-        )
-
-        await event.answer()
